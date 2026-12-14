@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | MU Grievance Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    {% if not logged_in %}
+    <!-- Admin Login View -->
+    <div class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+            <div class="bg-blue-700 text-white p-6 text-center">
+                <h1 class="text-xl font-bold">MU Admin Portal</h1>
+                <p class="text-xs opacity-80 mt-1">Proctor &amp; DSW Login</p>
+            </div>
+            <div class="p-6">
+                {% if error %}
+                    <div class="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-sm font-semibold text-center">{{ error }}</div>
+                {% endif %}
+                <form action="/admin/login" method="POST">
+                    <div class="mb-4">
+                        <label class="block text-sm font-semibold mb-1">Admin ID</label>
+                        <input type="text" name="username" required placeholder="proctor or dsw" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold mb-1">Password</label>
+                        <input type="password" name="password" required placeholder="••••••••" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg transition-colors cursor-pointer">
+                        Sign In
+                    </button>
+                </form>
+                <div class="mt-4 text-center">
+                    <a href="/" class="text-xs text-blue-600 hover:underline">&larr; Back to Student Portal</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Navigation Bar -->
+    <nav class="bg-blue-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <div class="font-bold text-lg">MU Grievance Admin Dashboard</div>
+                {% if role %}
+                    <div class="text-xs text-blue-200">{{ role }}</div>
+                {% endif %}
+            </div>
+            <a href="/admin/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm font-semibold">Logout</a>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-8 w-full">
+        {% if stats %}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                <div class="text-xs text-gray-500 uppercase font-semibold">Total</div>
+                <div class="text-2xl font-bold text-gray-800 mt-1">{{ stats.total }}</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                <div class="text-xs text-yellow-600 uppercase font-semibold">Pending</div>
+                <div class="text-2xl font-bold text-yellow-700 mt-1">{{ stats.pending }}</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                <div class="text-xs text-blue-600 uppercase font-semibold">Working On It</div>
+                <div class="text-2xl font-bold text-blue-700 mt-1">{{ stats.working }}</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                <div class="text-xs text-green-600 uppercase font-semibold">Solved</div>
+                <div class="text-2xl font-bold text-green-700 mt-1">{{ stats.solved }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">Incoming Student Reports</h2>
+            <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm self-start">
+                <a href="/admin?scope=all"
+                   class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors {% if scope != 'mine' %}bg-blue-600 text-white{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+                    All Reports
+                </a>
+                <a href="/admin?scope=mine"
+                   class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors {% if scope == 'mine' %}bg-blue-600 text-white{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+                    Assigned to {{ authority }}
+                </a>
+            </div>
+        </div>
+
+        <!-- Complaints Data Table -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
+                            <th class="px-5 py-3 border-b">Tracking ID</th>
+                            <th class="px-5 py-3 border-b">Category &amp; Office</th>
+                            <th class="px-5 py-3 border-b">Description</th>
+                            <th class="px-5 py-3 border-b">Date</th>
+                            <th class="px-5 py-3 border-b">Status</th>
+                            <th class="px-5 py-3 border-b">Update Status &amp; Authority Feedback</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm text-gray-700 divide-y divide-gray-200">
+                        {% for c in complaints %}
+                            <tr class="hover:bg-gray-50 align-top">
+                                <td class="px-5 py-4 font-bold text-blue-600 font-mono whitespace-nowrap">{{ c.tracking_id }}</td>
+                                <td class="px-5 py-4">
+                                    <div class="font-semibold">{{ c.category_name }}</div>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">
+                                        {{ c.assigned_authority }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 max-w-sm whitespace-normal break-words leading-relaxed">{{ c.description }}</td>
+                                <td class="px-5 py-4 text-gray-500 whitespace-nowrap">
+                                    {% if c.created_at %}
+                                        {{ c.created_at if c.created_at is string else c.created_at.strftime('%b %d, %Y') }}
+                                    {% else %}
+                                        Just now
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold 
+                                        {% if c.status == 'Pending' %} bg-yellow-100 text-yellow-700
+                                        {% elif c.status == 'Working on it' %} bg-blue-100 text-blue-700
+                                        {% else %} bg-green-100 text-green-700 {% endif %}">
+                                        {{ c.status }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 min-w-[290px]">
+                                    <form action="/admin/update-status/{{ c.tracking_id }}" method="POST" class="flex flex-col gap-2">
+                                        <div class="flex gap-2 items-center">
+                                            <select name="status" class="border border-gray-300 rounded px-2.5 py-1.5 text-xs bg-white font-medium flex-grow">
+                                                <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                <option value="Working on it" {% if c.status == 'Working on it' %}selected{% endif %}>Working on it</option>
+                                                <option value="Solved" {% if c.status == 'Solved' %}selected{% endif %}>Solved</option>
+                                            </select>
+                                            <button type="button"
+                                                    onclick="this.form.admin_comment.value = 'Evidence required: Please visit the {{ authority }} Office with supporting documents or proof between 10:00 AM and 4:00 PM.'"
+                                                    class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1.5 rounded text-xs font-semibold whitespace-nowrap cursor-pointer"
+                                                    title="Insert standard evidence request">
+                                                + Ask Evidence
+                                            </button>
+                                        </div>
+                                        <textarea name="admin_comment" rows="2"
+                                                  placeholder="Write feedback or request evidence in DSW/Proctor room..."
+                                                  class="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs outline-none focus:border-blue-500 resize-y">{{ c.admin_comment or '' }}</textarea>
+                                        <button type="submit" class="self-end bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded text-xs font-semibold cursor-pointer">
+                                            Save Update
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-6 text-gray-500">No complaints found in the database.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    {% endif %}
+
+</body>
+</html>
